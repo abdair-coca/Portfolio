@@ -18,6 +18,7 @@ function initBackgroundApp() {
 
   if (app.gradientBackground) {
     app.setColorScheme(5);
+    app.setDynamicSpotifyColor(64, 207, 246, 245, 175, 92, 128, 194, 221);
   }
 
   window.gradientApp = app;
