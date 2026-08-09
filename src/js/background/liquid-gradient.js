@@ -527,6 +527,15 @@ class LiquidGradientApp {
         color4: new THREE.Vector3(0.0, 0.0, 0.0),
         color5: new THREE.Vector3(0.945, 0.353, 0.133),
         color6: new THREE.Vector3(0.0, 0.0, 0.0)
+      },
+      6: {
+        // Warm gold / amber shades over a brown-black base.
+        color1: new THREE.Vector3(0.42, 0.28, 0.14),
+        color2: new THREE.Vector3(0.025, 0.018, 0.009),
+        color3: new THREE.Vector3(0.55, 0.38, 0.19),
+        color4: new THREE.Vector3(0.02, 0.014, 0.007),
+        color5: new THREE.Vector3(0.30, 0.18, 0.08),
+        color6: new THREE.Vector3(0.012, 0.008, 0.004)
       }
     };
     this.currentScheme = 1;
@@ -590,7 +599,7 @@ class LiquidGradientApp {
       uniforms.uColor4.value.copy(colors.color1);
       uniforms.uColor5.value.copy(colors.color2);
       uniforms.uColor6.value.copy(colors.color3);
-    } else if (scheme === 5) {
+    } else if (scheme === 5 || scheme === 6) {
       uniforms.uColor1.value.copy(colors.color1);
       uniforms.uColor2.value.copy(colors.color2);
       uniforms.uColor3.value.copy(colors.color3);
@@ -613,7 +622,13 @@ class LiquidGradientApp {
     uniforms.uGradientSize.value = 0.45;
     uniforms.uGradientCount.value = 12.0;
 
-    if (scheme === 1 || scheme === 5 || scheme === 6 || scheme === 7 || scheme === 8) {
+    if (scheme === 6) {
+      this.scene.background = new THREE.Color(0x0e0c08);
+      uniforms.uDarkNavy.value.set(0.025, 0.018, 0.009);
+      uniforms.uSpeed.value = 1.5;
+      uniforms.uColor1Weight.value = 0.5;
+      uniforms.uColor2Weight.value = 1.8;
+    } else if (scheme === 1 || scheme === 5 || scheme === 7 || scheme === 8) {
       this.scene.background = new THREE.Color(0x0a0e27);
       uniforms.uDarkNavy.value.set(0.039, 0.055, 0.153);
       uniforms.uSpeed.value = 1.5;
@@ -664,6 +679,8 @@ class LiquidGradientApp {
   }
 
   setDynamicSpotifyColor(r1, g1, b1, r2, g2, b2, r3, g3, b3) {
+    if (this.lockColorPalette) return;
+
     const uniforms = this.gradientBackground.uniforms;
 
     const processColor = (r, g, b) => new THREE.Vector3(r / 255, g / 255, b / 255);
@@ -835,4 +852,4 @@ class LiquidGradientApp {
   }
 }
 
-window.LiquidGradientApp = LiquidGradientApp; 
+window.LiquidGradientApp = LiquidGradientApp;

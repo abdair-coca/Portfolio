@@ -1,6 +1,6 @@
 /**
  * Background Initialization Script
- * Initializes the WebGL liquid gradient with Scheme 5
+ * Initializes the WebGL liquid gradient with the warm-gold hero palette
  */
 
 function initBackgroundApp() {
@@ -17,8 +17,10 @@ function initBackgroundApp() {
   const app = new LiquidGradientApp(container);
 
   if (app.gradientBackground) {
-    app.setColorScheme(5);
-    app.setDynamicSpotifyColor(64, 207, 246, 245, 175, 92, 128, 194, 221);
+    app.setColorScheme(6);
+    // Keep the homepage background interactive, but prevent widgets from
+    // swapping the hero into unrelated Spotify colors.
+    app.lockColorPalette = true;
   }
 
   window.gradientApp = app;

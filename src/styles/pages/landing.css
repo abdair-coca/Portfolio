@@ -31,10 +31,10 @@
   inset: 0;
   z-index: 0;
   pointer-events: none;
-  /* Opaque warm base keeps the WebGL layer from introducing blue/green casts. */
+  /* Warm tint keeps the interactive WebGL layer inside the reference palette. */
   background:
-    radial-gradient(ellipse at 11% 8%, rgba(214, 161, 90, 0.5) 0%, rgba(164, 124, 75, 0.2) 23%, transparent 46%),
-    linear-gradient(115deg, #373129 0%, #222321 48%, #0a0e0f 100%);
+    radial-gradient(ellipse at 11% 8%, rgba(214, 161, 90, 0.3) 0%, rgba(164, 124, 75, 0.1) 23%, transparent 46%),
+    linear-gradient(115deg, rgba(55, 49, 41, 0.24) 0%, rgba(28, 27, 24, 0.56) 48%, rgba(6, 8, 8, 0.84) 100%);
 }
 
 .hero-systems .hero-nav { z-index: 2; }
