@@ -11,12 +11,12 @@
 /* Systems hero */
 .hero-systems {
   --hero-ink: #f1eadc;
-  --hero-muted: rgba(223, 216, 201, 0.66);
-  --hero-line: rgba(221, 213, 194, 0.18);
+  --hero-muted: rgba(231, 220, 198, 0.7);
+  --hero-line: rgba(224, 204, 166, 0.2);
   --hero-cyan: #54d8ff;
   --hero-cyan-soft: rgba(84, 216, 255, 0.18);
-  --hero-amber: #f7b45c;
-  --hero-amber-soft: rgba(247, 180, 92, 0.16);
+  --hero-amber: #d6a15a;
+  --hero-amber-soft: rgba(214, 161, 90, 0.16);
   min-height: 100svh;
   position: relative;
   overflow: hidden;
@@ -31,9 +31,10 @@
   inset: 0;
   z-index: 0;
   pointer-events: none;
+  /* Opaque warm base keeps the WebGL layer from introducing blue/green casts. */
   background:
-    radial-gradient(circle at 12% 20%, rgba(247, 180, 92, 0.12), transparent 30%),
-    linear-gradient(115deg, rgba(18, 20, 19, 0.88), rgba(7, 14, 17, 0.66) 52%, rgba(4, 10, 12, 0.86));
+    radial-gradient(ellipse at 11% 8%, rgba(214, 161, 90, 0.5) 0%, rgba(164, 124, 75, 0.2) 23%, transparent 46%),
+    linear-gradient(115deg, #373129 0%, #222321 48%, #0a0e0f 100%);
 }
 
 .hero-systems .hero-nav { z-index: 2; }
@@ -114,11 +115,12 @@
   max-width: 12ch;
   margin: 0;
   color: var(--hero-ink);
-  font-family: var(--font-body);
-  font-size: clamp(2.9rem, 5.4vw, 6rem);
+  font-family: 'Inter', 'Segoe UI', sans-serif;
+  font-size: clamp(3rem, 5.1vw, 5.6rem);
   font-weight: 300;
-  letter-spacing: -0.065em;
-  line-height: 0.98;
+  letter-spacing: 0.012em;
+  line-height: 1.02;
+  font-kerning: normal;
   text-transform: uppercase;
 }
 
@@ -131,13 +133,14 @@
 
 .hero-title .reveal-item {
   display: block;
+  white-space: nowrap;
   transform: translateY(115%);
   will-change: transform;
 }
 
 .hero-title-accent {
   color: var(--hero-cyan);
-  text-shadow: 0 0 2rem rgba(84, 216, 255, 0.16);
+  text-shadow: 0 0 1.5rem rgba(84, 216, 255, 0.12);
 }
 
 .hero-systems .hero-bio {
