@@ -6,8 +6,8 @@ import { createMechanicalAssembly, disposeAssembly } from './geometry.js';
 import { createAssemblyTimeline } from './animation.js';
 
 function createLighting(scene, config) {
-  const hemisphere = new THREE.HemisphereLight(0xc8d4d0, 0x030707, config.environment ? 0.5 : 0.78);
-  const key = new THREE.DirectionalLight(0xffdfb5, config.environment ? 1.38 : 1.95);
+  const hemisphere = new THREE.HemisphereLight(0xc8d4d0, 0x24201a, config.environment ? 0.7 : 1.16);
+  const key = new THREE.DirectionalLight(0xffdfb5, config.environment ? 1.55 : 2.25);
   key.position.set(-3.7, 5.2, 7.2);
   key.castShadow = config.shadows;
   key.shadow.mapSize.set(512, 512);
@@ -60,7 +60,7 @@ export function createProfileAssemblyScene(root, portraitImage, quality, started
   renderer.setClearColor(0x000000, 0);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = quality === 'high' ? 0.76 : 1.16;
+  renderer.toneMappingExposure = quality === 'high' ? 0.84 : 1.28;
   renderer.shadowMap.enabled = config.shadows;
   renderer.shadowMap.type = THREE.PCFShadowMap;
 

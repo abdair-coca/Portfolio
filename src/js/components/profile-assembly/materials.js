@@ -31,10 +31,12 @@ function createBrushedMap() {
 
 export function createAssemblyMaterials(colors, quality = 'medium') {
   const brushedMap = createBrushedMap();
-  const metalness = quality === 'high' ? 0.9 : 0.74;
+  const metalness = quality === 'high' ? 0.86 : 0.62;
   const environmentScale = quality === 'high' ? 0.62 : 1;
   const metal = (color, roughness, envMapIntensity, bumpScale) => new THREE.MeshStandardMaterial({
     color,
+    emissive: color,
+    emissiveIntensity: 0.08,
     metalness,
     roughness,
     roughnessMap: brushedMap,
@@ -49,7 +51,9 @@ export function createAssemblyMaterials(colors, quality = 'medium') {
     machined: metal(colors.machined, 0.24, 1.05, 0.005),
     anodized: new THREE.MeshStandardMaterial({
       color: colors.anodized,
-      metalness: quality === 'high' ? 0.82 : 0.64,
+      emissive: colors.anodized,
+      emissiveIntensity: 0.12,
+      metalness: quality === 'high' ? 0.76 : 0.5,
       roughness: 0.56,
       envMapIntensity: 0.64
     }),

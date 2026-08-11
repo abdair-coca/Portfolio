@@ -1,9 +1,9 @@
 export const PROFILE_ASSEMBLY_CONFIG = Object.freeze({
   colors: Object.freeze({
-    graphite: 0x242a29,
-    gunmetal: 0x383e3b,
-    machined: 0x646862,
-    anodized: 0x0d1314,
+    graphite: 0x303736,
+    gunmetal: 0x48504c,
+    machined: 0x797d76,
+    anodized: 0x151c1d,
     cyan: 0x54d8ff,
     amber: 0xd6923d,
     glass: 0x78999d
