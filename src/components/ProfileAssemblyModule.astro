@@ -1,20 +1,26 @@
 <div
   class="profile-assembly"
   data-profile-assembly
-  data-state="idle"
+  data-state="fallback"
+  data-quality="pending"
   aria-label="Profile assembly module surrounding a portrait of Abdair Coca"
 >
   <div class="profile-assembly__stage" data-assembly-stage>
-    <div class="profile-assembly__fallback" aria-hidden="true">
+    <div class="profile-assembly__fallback" data-assembly-fallback aria-hidden="true">
       <span class="profile-assembly__fallback-ring"></span>
-      <img
-        src="/assets/images/profile.png"
-        alt=""
-        width="1200"
-        height="1200"
-        loading="eager"
-        decoding="async"
-      />
+      <picture>
+        <source media="(max-width: 767px)" srcset="/assets/images/profile-hero-512.webp" />
+        <img
+          data-assembly-portrait-source
+          src="/assets/images/profile-hero-768.webp"
+          alt=""
+          width="768"
+          height="768"
+          loading="eager"
+          fetchpriority="high"
+          decoding="async"
+        />
+      </picture>
     </div>
 
     <canvas
@@ -24,25 +30,12 @@
     ></canvas>
 
     <div class="profile-assembly__labels" aria-hidden="true">
-      <div class="profile-assembly__readout profile-assembly__readout--assembly" data-assembly-label>
-        <small>Assembly</small><strong>61%</strong><i></i>
-      </div>
-      <div class="profile-assembly__readout profile-assembly__readout--alignment" data-assembly-label>
-        <small>Alignment</small><strong>83%</strong><i></i>
-      </div>
-      <div class="profile-assembly__readout profile-assembly__readout--clamp" data-assembly-label>
-        <small>Clamp</small><strong>01</strong><i></i>
-      </div>
-      <div class="profile-assembly__readout profile-assembly__readout--check" data-assembly-label>
-        <small>System check</small><strong>92%</strong><i></i>
+      <div class="profile-assembly__phase" data-assembly-phase>
+        <i></i><small>Assembly</small><strong data-assembly-phase-value>Standby</strong>
       </div>
       <div class="profile-assembly__interface" data-assembly-interface>
         <i></i><small>Core interface</small><strong><span></span> Locked</strong>
       </div>
-    </div>
-
-    <div class="profile-assembly__status" aria-hidden="true">
-      <span data-assembly-status>Assembling profile module</span>
     </div>
   </div>
 </div>

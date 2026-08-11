@@ -1,33 +1,36 @@
-/* ============================================
-   PROFILE ASSEMBLY 3D
-   Local transparent WebGL scene + restrained DOM readouts
-   ============================================ */
-
+/* Profile Assembly 3D: isolated DOM fallback, local WebGL, restrained labels. */
 .profile-assembly {
   --assembly-cyan: var(--hero-cyan, #54d8ff);
-  --assembly-amber: var(--hero-amber, #d6a15a);
-  --assembly-ink: rgba(230, 218, 194, 0.72);
+  --assembly-amber: var(--hero-amber, #d6923d);
+  --assembly-copy: rgba(230, 218, 194, 0.68);
   position: relative;
-  width: min(100%, 48rem);
-  aspect-ratio: 1 / 1;
+  width: min(100%, 45rem);
+  aspect-ratio: 1;
   margin: 0 auto;
   isolation: isolate;
   contain: layout paint style;
   touch-action: pan-y;
 }
 
-.profile-assembly::before {
+.profile-assembly::before,
+.profile-assembly::after {
   content: "";
   position: absolute;
-  inset: 16% 10% 13% 15%;
   z-index: -1;
   border-radius: 50%;
-  background:
-    radial-gradient(circle at 46% 42%, rgba(214, 161, 90, 0.13), transparent 39%),
-    radial-gradient(circle at 60% 50%, rgba(84, 216, 255, 0.055), transparent 62%);
-  filter: blur(20px);
-  opacity: 0.74;
   pointer-events: none;
+}
+
+.profile-assembly::before {
+  inset: 8% 2% 7% 8%;
+  background: radial-gradient(circle at 57% 47%, rgba(26, 55, 61, 0.23), rgba(8, 15, 16, 0.12) 52%, transparent 72%);
+  filter: blur(24px);
+}
+
+.profile-assembly::after {
+  inset: 20% 14% 18% 19%;
+  background: radial-gradient(circle, rgba(214, 146, 61, 0.065), transparent 64%);
+  filter: blur(18px);
 }
 
 .profile-assembly__stage {
@@ -46,7 +49,6 @@
   opacity: 0;
   outline: none;
   pointer-events: none;
-  transition: opacity 420ms ease;
 }
 
 .profile-assembly.is-webgl-ready .profile-assembly__canvas { opacity: 1; }
@@ -54,27 +56,31 @@
 .profile-assembly__fallback {
   position: absolute;
   top: 50%;
-  left: 51.5%;
+  left: 50.8%;
   z-index: 1;
-  width: 41%;
+  width: 42%;
   aspect-ratio: 1;
   translate: -50% -50%;
   border-radius: 50%;
-  background: #111513;
+  background: #0a1011;
   box-shadow:
-    0 0 0 0.65rem rgba(16, 20, 19, 0.84),
-    0 0 0 0.72rem rgba(230, 218, 194, 0.14),
-    0 1.4rem 3rem rgba(0, 0, 0, 0.42);
-  transition: opacity 360ms ease;
+    0 0 0 0.58rem rgba(10, 14, 14, 0.92),
+    0 0 0 0.64rem rgba(207, 194, 169, 0.13),
+    0 1.4rem 3.2rem rgba(0, 0, 0, 0.48);
+  transition: opacity 180ms ease;
 }
 
+.profile-assembly__fallback picture,
 .profile-assembly__fallback img {
   display: block;
   width: 100%;
   height: 100%;
   border-radius: inherit;
+}
+
+.profile-assembly__fallback img {
   object-fit: cover;
-  filter: brightness(0.76) saturate(0.82) contrast(1.08);
+  filter: brightness(0.7) saturate(0.72) contrast(1.12) sepia(0.05) hue-rotate(145deg);
 }
 
 .profile-assembly__fallback::after {
@@ -82,169 +88,131 @@
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  background: radial-gradient(circle at 50% 40%, transparent 30%, rgba(4, 8, 8, 0.54));
-  box-shadow: inset 0 0 2rem rgba(0, 0, 0, 0.4);
+  background: radial-gradient(circle at 50% 38%, transparent 27%, rgba(3, 8, 9, 0.58));
+  box-shadow: inset 0 0 2.4rem rgba(0, 0, 0, 0.52);
 }
 
 .profile-assembly__fallback-ring {
   position: absolute;
   inset: -24%;
-  border: 0.7rem solid rgba(42, 45, 43, 0.86);
-  border-right-color: rgba(84, 216, 255, 0.26);
-  border-bottom-color: rgba(214, 161, 90, 0.2);
+  border: 0.62rem solid rgba(35, 40, 39, 0.9);
+  border-top-color: rgba(91, 94, 88, 0.76);
+  border-right-color: rgba(84, 216, 255, 0.22);
+  border-bottom-color: rgba(214, 146, 61, 0.18);
   border-radius: 50%;
-  box-shadow: inset 0 0 0 1px rgba(230, 218, 194, 0.14), 0 1rem 2rem rgba(0, 0, 0, 0.36);
+  box-shadow: inset 0 0 0 1px rgba(230, 218, 194, 0.1), 0 1rem 2.2rem rgba(0, 0, 0, 0.4);
+  transition: opacity 220ms ease;
 }
 
-.profile-assembly.is-portrait-ready .profile-assembly__fallback { opacity: 0; }
+.profile-assembly.is-webgl-ready .profile-assembly__fallback-ring { opacity: 0; }
+.profile-assembly.is-portrait-revealed .profile-assembly__fallback { opacity: 0; }
 .profile-assembly.is-webgl-unavailable .profile-assembly__fallback,
-.profile-assembly.is-portrait-error .profile-assembly__fallback { opacity: 1; }
+.profile-assembly[data-state="error"] .profile-assembly__fallback { opacity: 1; }
+.profile-assembly.is-webgl-unavailable .profile-assembly__fallback-ring,
+.profile-assembly[data-state="error"] .profile-assembly__fallback-ring { opacity: 1; }
 
 .profile-assembly__labels {
   position: absolute;
   inset: 0;
   z-index: 4;
-  color: var(--assembly-ink);
+  color: var(--assembly-copy);
   font-family: var(--font-body, sans-serif);
-  font-size: clamp(0.48rem, 0.68vw, 0.62rem);
-  letter-spacing: 0.08em;
+  font-size: clamp(0.48rem, 0.67vw, 0.61rem);
+  letter-spacing: 0.1em;
   line-height: 1.2;
   text-transform: uppercase;
   pointer-events: none;
 }
 
-.profile-assembly__readout {
+.profile-assembly__phase {
   position: absolute;
+  top: 24%;
+  left: 2.5%;
   display: grid;
-  grid-template-columns: auto;
-  min-width: 5.6rem;
+  min-width: 5.7rem;
   opacity: 0;
+  transition: opacity 180ms ease;
 }
 
-.profile-assembly[data-state="locked"] .profile-assembly__readout { opacity: 1; }
+.profile-assembly[data-state="loading"] .profile-assembly__phase,
+.profile-assembly[data-state="ready"] .profile-assembly__phase,
+.profile-assembly[data-state="assembling"] .profile-assembly__phase { opacity: 1; }
 
-.profile-assembly__readout small {
-  color: rgba(230, 218, 194, 0.58);
-  font-size: 0.82em;
-  letter-spacing: 0.1em;
-}
-
-.profile-assembly__readout strong {
+.profile-assembly__phase small { color: rgba(230, 218, 194, 0.52); }
+.profile-assembly__phase strong {
   margin-top: 0.28rem;
   color: var(--assembly-cyan);
-  font-size: 1.42em;
+  font-size: 1.34em;
   font-weight: 500;
-  letter-spacing: 0.05em;
 }
-
-.profile-assembly__readout i {
+.profile-assembly__phase i {
+  position: absolute;
+  top: 1.15rem;
+  left: 0;
   width: 100%;
   height: 1px;
-  margin-top: 0.45rem;
-  background: linear-gradient(90deg, rgba(230, 218, 194, 0.24), transparent);
+  translate: 0 1.25rem;
+  background: linear-gradient(90deg, rgba(230, 218, 194, 0.22), transparent);
 }
-
-.profile-assembly__readout i::before {
-  content: "";
-  position: absolute;
-  width: 2px;
-  height: 2px;
-  margin-top: -1px;
-  border-radius: 50%;
-  background: var(--assembly-amber);
-  box-shadow: 0 0 0.55rem var(--assembly-amber);
-}
-
-.profile-assembly__readout--assembly { top: 24%; left: 4%; }
-.profile-assembly__readout--alignment { top: 22%; right: -1%; }
-.profile-assembly__readout--clamp { top: 55%; left: -6%; }
-.profile-assembly__readout--check { right: -2%; bottom: 13%; }
 
 .profile-assembly__interface {
   position: absolute;
-  top: 48.7%;
-  right: 4.8%;
+  top: 48.2%;
+  right: 3.8%;
   display: grid;
-  width: 15.8%;
+  width: 16.5%;
   justify-items: center;
   gap: 0.26rem;
-  color: rgba(230, 218, 194, 0.68);
-  font-size: 0.78em;
+  color: rgba(230, 218, 194, 0.66);
+  font-size: 0.76em;
   letter-spacing: 0.08em;
   opacity: 0;
   text-align: center;
 }
 
 .profile-assembly[data-state="locked"] .profile-assembly__interface { opacity: 1; }
-
 .profile-assembly__interface > i {
   width: 70%;
   height: 1px;
-  margin-bottom: 0.35rem;
+  margin-bottom: 0.34rem;
   background: var(--assembly-cyan);
-  box-shadow: 0 0 0.55rem rgba(84, 216, 255, 0.36);
+  box-shadow: 0 0 0.5rem rgba(84, 216, 255, 0.28);
 }
-
-.profile-assembly__interface small { font-size: 0.88em; white-space: nowrap; }
-
+.profile-assembly__interface small { font-size: 0.86em; white-space: nowrap; }
 .profile-assembly__interface strong {
   color: var(--assembly-amber);
-  font-size: 0.9em;
+  font-size: 0.88em;
   font-weight: 500;
 }
-
 .profile-assembly__interface strong span {
   display: inline-block;
-  width: 0.3rem;
-  height: 0.3rem;
-  margin-right: 0.25rem;
+  width: 0.28rem;
+  height: 0.28rem;
+  margin-right: 0.24rem;
   border-radius: 50%;
   background: currentColor;
-  box-shadow: 0 0 0.55rem currentColor;
+  box-shadow: 0 0 0.5rem currentColor;
 }
 
-.profile-assembly__status {
-  position: absolute;
-  left: 50%;
-  bottom: 2.8%;
-  z-index: 4;
-  color: rgba(230, 218, 194, 0.38);
-  font-family: var(--font-body, sans-serif);
-  font-size: 0.48rem;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  translate: -50% 0;
-  opacity: 0;
-  transition: opacity 300ms ease;
-  pointer-events: none;
-}
-
-.profile-assembly[data-state="assembling"] .profile-assembly__status { opacity: 1; }
+.profile-assembly[data-quality="low"] .profile-assembly__interface { display: none; }
 
 @media (max-width: 1199px) {
   .profile-assembly { width: min(94vw, 39rem); }
-  .profile-assembly__readout--assembly { left: 1%; }
-  .profile-assembly__readout--alignment { right: -2%; }
-  .profile-assembly__readout--clamp { left: -4%; }
-  .profile-assembly__readout--check { right: -2%; }
-  .profile-assembly__interface { right: 4%; }
+  .profile-assembly__phase { left: 1%; }
+  .profile-assembly__interface { right: 3%; }
 }
 
 @media (max-width: 767px) {
   .profile-assembly { width: min(92vw, 24rem); }
-  .profile-assembly::before { inset: 15%; filter: blur(12px); }
-  .profile-assembly__readout--alignment,
-  .profile-assembly__readout--clamp,
-  .profile-assembly__readout--check,
-  .profile-assembly__interface,
-  .profile-assembly__status { display: none; }
-  .profile-assembly__readout--assembly {
-    top: 14%;
-    left: 3%;
-    scale: 0.9;
-    transform-origin: left center;
-  }
+  .profile-assembly::before { inset: 12% 4%; filter: blur(14px); }
+  .profile-assembly::after { filter: blur(10px); }
+  .profile-assembly__interface { display: none; }
+  .profile-assembly__phase { top: 13%; left: 2%; scale: 0.88; transform-origin: left center; }
   .profile-assembly__fallback { width: 43%; }
+}
+
+@media (hover: none), (pointer: coarse) {
+  .profile-assembly { touch-action: pan-y; }
 }
 
 @media (prefers-reduced-motion: reduce) {

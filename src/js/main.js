@@ -8,10 +8,44 @@ import { initSmoothScroll } from './features/smooth-scroll.js';
 import { initCustomCursor } from './features/cursor.js';
 import { initHackerScramble } from './features/scramble.js';
 import { initSpotifyWidget, initHeartRateWidget, initLichessStats, initSteamWidget } from './features/widgets.js';
-import { initProfileAssembly } from './components/profile-assembly.js';
 
 import { initSocialLedger, initNotificationForm } from './features/social.js';
 import { initClipboardCopy } from './features/clipboard.js';
+
+function scheduleProfileAssembly() {
+  const root = document.querySelector('[data-profile-assembly]');
+  if (!root || root.__profileAssemblyScheduled) return;
+  root.__profileAssemblyScheduled = true;
+
+  let cancelled = false;
+  let frameId = 0;
+  let idleId = 0;
+  const cleanupSchedule = () => {
+    cancelled = true;
+    if (frameId) cancelAnimationFrame(frameId);
+    if (idleId) {
+      if (window.cancelIdleCallback) window.cancelIdleCallback(idleId);
+      else clearTimeout(idleId);
+    }
+    document.removeEventListener('astro:before-swap', cleanupSchedule);
+    delete root.__profileAssemblyScheduled;
+  };
+
+  const load = async () => {
+    idleId = 0;
+    if (cancelled || !root.isConnected) return;
+    const { initProfileAssembly } = await import('./components/profile-assembly.js');
+    if (!cancelled && root.isConnected) initProfileAssembly(root);
+  };
+
+  frameId = requestAnimationFrame(() => {
+    frameId = 0;
+    idleId = window.requestIdleCallback
+      ? window.requestIdleCallback(load, { timeout: 650 })
+      : window.setTimeout(load, 180);
+  });
+  document.addEventListener('astro:before-swap', cleanupSchedule, { once: true });
+}
 
 // 2. Import layouts & scroll animations
 import {
@@ -49,7 +83,7 @@ class ApplicationBootstrap {
       setTimeout(() => {
         initBackgroundFade();
         initTextReveal();
-        initProfileAssembly();
+        scheduleProfileAssembly();
         initGlobalTitleAnimations();
       }, offset + 150);
 

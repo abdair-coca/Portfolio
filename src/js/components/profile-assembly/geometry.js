@@ -3,272 +3,308 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 
 const Z_AXIS = new THREE.Vector3(0, 0, 1);
 
-function roundedPlate(width, height, depth, radius, material) {
-  const geometry = new RoundedBoxGeometry(width, height, depth, 3, radius);
+function meshFromUnit(geometry, material, size, position = [0, 0, 0]) {
   const mesh = new THREE.Mesh(geometry, material);
-  mesh.castShadow = true;
-  mesh.receiveShadow = true;
+  mesh.scale.set(...size);
+  mesh.position.set(...position);
   return mesh;
 }
 
-function bar(width, height, depth, material) {
-  const geometry = new THREE.BoxGeometry(width, height, depth);
-  geometry.translate(0, 0, 0);
-  const mesh = new THREE.Mesh(geometry, material);
-  mesh.castShadow = true;
-  mesh.receiveShadow = true;
-  return mesh;
-}
-
-function partialTorus(radius, tube, arc, start, z, material, radialSegments = 12) {
-  const geometry = new THREE.TorusGeometry(radius, tube, radialSegments, 72, arc);
+function partialTorus(radius, tube, arc, start, z, material, segments, radial = 8) {
+  const geometry = new THREE.TorusGeometry(radius, tube, radial, segments, arc);
   const mesh = new THREE.Mesh(geometry, material);
   mesh.rotation.z = start;
   mesh.position.z = z;
-  mesh.castShadow = true;
-  mesh.receiveShadow = true;
   return mesh;
 }
 
-function addScrews(group, positions, material, z = 0.18, radius = 0.045) {
-  const geometry = new THREE.CylinderGeometry(radius, radius, 0.04, 12);
-  geometry.rotateX(Math.PI / 2);
-  positions.forEach(([x, y]) => {
-    const screw = new THREE.Mesh(geometry, material);
-    screw.position.set(x, y, z);
-    screw.castShadow = true;
-    group.add(screw);
+function addScrews(group, geometry, material, positions, z) {
+  if (!positions.length) return null;
+  const screws = new THREE.InstancedMesh(geometry, material, positions.length);
+  const matrix = new THREE.Matrix4();
+  const rotation = new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI / 2, 0, 0));
+  const scale = new THREE.Vector3(1, 1, 1);
+  positions.forEach(([x, y], index) => {
+    matrix.compose(new THREE.Vector3(x, y, z), rotation, scale);
+    screws.setMatrixAt(index, matrix);
   });
+  screws.instanceMatrix.needsUpdate = true;
+  group.add(screws);
+  return screws;
 }
 
-function createCore(materials) {
-  const core = new THREE.Group();
-  core.name = 'portrait-core';
+function makeSharedGeometry(bevelSegments) {
+  return {
+    box: new THREE.BoxGeometry(1, 1, 1),
+    plate: new RoundedBoxGeometry(1, 1, 1, bevelSegments, 0.09),
+    screw: new THREE.CylinderGeometry(0.043, 0.043, 0.038, 8),
+    tooth: new THREE.BoxGeometry(0.055, 0.18, 0.11),
+    glowDot: new THREE.SphereGeometry(0.05, 10, 8)
+  };
+}
 
-  const rear = new THREE.Mesh(
-    new THREE.CylinderGeometry(1.53, 1.53, 0.22, 64),
-    materials.blackMetal
+function createRearStructure(materials, shared, quality, segments) {
+  const group = new THREE.Group();
+  group.name = 'rear-structure';
+  group.position.z = -0.42;
+
+  const rearPlate = new THREE.Mesh(
+    new THREE.CylinderGeometry(1.43, 1.43, 0.14, segments),
+    materials.anodized
   );
-  rear.rotation.x = Math.PI / 2;
-  rear.position.z = -0.2;
-  rear.receiveShadow = true;
-  core.add(rear);
+  rearPlate.rotation.x = Math.PI / 2;
+  rearPlate.receiveShadow = quality === 'high';
+  group.add(rearPlate);
 
-  const rearRim = partialTorus(1.47, 0.13, Math.PI * 1.82, Math.PI * 0.1, -0.05, materials.graphite, 18);
-  core.add(rearRim);
+  const rearArc = partialTorus(1.56, 0.1, Math.PI * 1.72, Math.PI * 0.16, 0.08, materials.graphite, segments, 8);
+  rearArc.receiveShadow = quality === 'high';
+  group.add(rearArc);
+
+  if (quality === 'high') {
+    const teeth = new THREE.InstancedMesh(shared.tooth, materials.machined, quality === 'high' ? 22 : 16);
+    const matrix = new THREE.Matrix4();
+    const quaternion = new THREE.Quaternion();
+    const scale = new THREE.Vector3(1, 1, 1);
+    for (let index = 0; index < teeth.count; index += 1) {
+      const angle = (index / teeth.count) * Math.PI * 2;
+      quaternion.setFromAxisAngle(Z_AXIS, angle);
+      matrix.compose(new THREE.Vector3(Math.cos(angle) * 1.67, Math.sin(angle) * 1.67, 0.13), quaternion, scale);
+      teeth.setMatrixAt(index, matrix);
+    }
+    teeth.instanceMatrix.needsUpdate = true;
+    group.add(teeth);
+  }
+
+  return group;
+}
+
+function createCore(materials, config, portraitTexture) {
+  const group = new THREE.Group();
+  group.name = 'portrait-core';
 
   const portraitMaterial = new THREE.MeshBasicMaterial({
-    color: 0xffffff,
+    map: portraitTexture,
+    color: 0xb7c5c7,
     transparent: true,
     opacity: 0,
     toneMapped: false
   });
-  const portrait = new THREE.Mesh(new THREE.CircleGeometry(1.34, 96), portraitMaterial);
-  portrait.position.z = 0.02;
+  const portrait = new THREE.Mesh(new THREE.CircleGeometry(1.3, config.circleSegments), portraitMaterial);
   portrait.name = 'portrait';
-  core.add(portrait);
+  portrait.position.z = 0.05;
+  group.add(portrait);
 
-  const innerRim = partialTorus(1.39, 0.075, Math.PI * 1.9, Math.PI * 0.05, 0.1, materials.warmEdge, 18);
-  const frontRim = partialTorus(1.5, 0.09, Math.PI * 1.62, Math.PI * 0.19, 0.16, materials.gunmetal, 18);
-  core.add(innerRim, frontRim);
-
-  const glass = new THREE.Mesh(new THREE.CircleGeometry(1.32, 96), materials.glass);
-  glass.position.z = 0.2;
-  glass.name = 'protective-glass';
-  core.add(glass);
-
-  const rimLightCyan = partialTorus(1.42, 0.023, Math.PI * 0.34, Math.PI * 0.08, 0.24, materials.cyan, 8);
-  const rimLightAmber = partialTorus(1.42, 0.022, Math.PI * 0.18, Math.PI * 1.2, 0.24, materials.amber, 8);
-  core.add(rimLightCyan, rimLightAmber);
-
-  return { core, portraitMaterial, glassMaterial: materials.glass };
-}
-
-function createSegmentStructure(materials, mobile) {
-  const segments = new THREE.Group();
-  segments.name = 'outer-segments';
-
-  const specs = mobile
-    ? [
-        [1.83, 0.16, Math.PI * 0.92, Math.PI * 0.07, -0.2, materials.graphite],
-        [1.88, 0.12, Math.PI * 0.62, Math.PI * 1.08, -0.08, materials.gunmetal]
-      ]
-    : [
-        [1.86, 0.18, Math.PI * 0.78, Math.PI * 0.04, -0.26, materials.graphite],
-        [1.86, 0.18, Math.PI * 0.49, Math.PI * 0.91, -0.2, materials.gunmetal],
-        [1.86, 0.18, Math.PI * 0.38, Math.PI * 1.55, -0.1, materials.graphite],
-        [2.18, 0.13, Math.PI * 0.72, Math.PI * 0.17, -0.42, materials.gunmetal],
-        [2.18, 0.13, Math.PI * 0.5, Math.PI * 1.12, -0.34, materials.blackMetal],
-        [2.18, 0.13, Math.PI * 0.32, Math.PI * 1.72, -0.25, materials.graphite]
-      ];
-
-  specs.forEach((spec, index) => {
-    const piece = partialTorus(...spec, 16);
-    piece.name = `mechanical-arc-${index + 1}`;
-    segments.add(piece);
+  const innerRings = [
+    partialTorus(1.38, 0.065, Math.PI * 1.72, Math.PI * 0.08, 0.12, materials.machined, config.torusSegments, 8),
+    partialTorus(1.51, 0.075, Math.PI * 1.58, Math.PI * 0.29, 0.16, materials.gunmetal, config.torusSegments, 8)
+  ];
+  innerRings.forEach((ring, index) => {
+    ring.name = `inner-ring-${index + 1}`;
+    if (config.shadows) ring.castShadow = true;
+    group.add(ring);
   });
 
-  const cyanArc = partialTorus(mobile ? 1.9 : 2.05, 0.027, Math.PI * 0.42, Math.PI * 0.06, 0.08, materials.cyan, 8);
-  const amberArc = partialTorus(mobile ? 1.78 : 2.03, 0.026, Math.PI * 0.27, Math.PI * 1.14, 0.07, materials.amber, 8);
-  segments.add(cyanArc, amberArc);
+  const cyanArc = partialTorus(1.42, 0.021, Math.PI * 0.38, Math.PI * 0.06, 0.22, materials.cyan, Math.max(18, config.torusSegments / 2), 6);
+  group.add(cyanArc);
 
-  const toothGeometry = new THREE.BoxGeometry(0.07, 0.2, 0.13);
-  const toothCount = mobile ? 14 : 28;
-  const teeth = new THREE.InstancedMesh(toothGeometry, materials.steel, toothCount);
-  const matrix = new THREE.Matrix4();
-  const quaternion = new THREE.Quaternion();
-  const scale = new THREE.Vector3(1, 1, 1);
-  for (let index = 0; index < toothCount; index += 1) {
-    const angle = (index / toothCount) * Math.PI * 2;
-    const radius = 1.68;
-    quaternion.setFromAxisAngle(Z_AXIS, angle);
-    matrix.compose(
-      new THREE.Vector3(Math.cos(angle) * radius, Math.sin(angle) * radius, -0.1),
-      quaternion,
-      scale
-    );
-    teeth.setMatrixAt(index, matrix);
-  }
-  teeth.castShadow = true;
-  teeth.receiveShadow = true;
-  segments.add(teeth);
-
-  return { segments, idleArc: cyanArc };
+  return { group, portraitMaterial, innerRings, cyanArc };
 }
 
-function createLeftClamp(materials) {
+function createOuterStructure(materials, config, quality) {
+  const group = new THREE.Group();
+  group.name = 'outer-segments';
+  group.position.z = -0.16;
+
+  const specs = quality === 'low'
+    ? [
+        [1.78, 0.14, Math.PI * 0.86, Math.PI * 0.05, materials.graphite],
+        [1.91, 0.1, Math.PI * 0.58, Math.PI * 1.08, materials.gunmetal]
+      ]
+    : quality === 'medium'
+      ? [
+          [1.79, 0.15, Math.PI * 0.72, Math.PI * 0.03, materials.graphite],
+          [1.83, 0.14, Math.PI * 0.53, Math.PI * 0.88, materials.gunmetal],
+          [2.02, 0.1, Math.PI * 0.62, Math.PI * 1.34, materials.graphite]
+        ]
+      : [
+          [1.78, 0.16, Math.PI * 0.68, Math.PI * 0.03, materials.graphite],
+          [1.82, 0.14, Math.PI * 0.48, Math.PI * 0.84, materials.gunmetal],
+          [2.02, 0.11, Math.PI * 0.55, Math.PI * 1.31, materials.graphite],
+          [2.12, 0.085, Math.PI * 0.36, Math.PI * 1.84, materials.machined]
+        ];
+
+  const outerArcs = specs.map(([radius, tube, arc, start, material], index) => {
+    const piece = partialTorus(radius, tube, arc, start, index * 0.045, material, config.torusSegments, 8);
+    piece.name = `outer-arc-${index + 1}`;
+    piece.userData.homeAngle = start;
+    if (config.shadows && index < 3) piece.castShadow = true;
+    group.add(piece);
+    return piece;
+  });
+
+  if (quality !== 'low') {
+    const amberArc = partialTorus(1.97, 0.021, Math.PI * 0.2, Math.PI * 1.18, 0.23, materials.amber, 20, 6);
+    amberArc.name = 'amber-lock-arc';
+    group.add(amberArc);
+  }
+
+  return { group, outerArcs };
+}
+
+function createFront(materials, config) {
+  const group = new THREE.Group();
+  group.name = 'front-rim-glass';
+  group.position.z = 0.22;
+
+  const rim = partialTorus(1.34, 0.045, Math.PI * 1.84, Math.PI * 0.06, 0, materials.machined, config.torusSegments, 8);
+  const glass = new THREE.Mesh(new THREE.CircleGeometry(1.29, config.circleSegments), materials.glass);
+  glass.position.z = 0.055;
+  group.add(rim, glass);
+
+  const shutters = [];
+  if (config.torusSegments > 24) {
+    const shutterGeometry = new THREE.RingGeometry(0.05, 1.28, Math.max(20, config.circleSegments / 2), 1, 0, Math.PI / 2 - 0.035);
+    for (let index = 0; index < 4; index += 1) {
+      const shutter = new THREE.Mesh(shutterGeometry, materials.anodized);
+      shutter.rotation.z = index * Math.PI / 2 + 0.018;
+      shutter.position.z = 0.02 + index * 0.002;
+      shutter.name = `portrait-shutter-${index + 1}`;
+      group.add(shutter);
+      shutters.push(shutter);
+    }
+  }
+
+  return { group, shutters, glassMaterial: materials.glass };
+}
+
+function createLeftClamp(materials, shared, quality) {
   const group = new THREE.Group();
   group.name = 'left-clamp';
-  group.position.set(-2.18, 0.03, 0.08);
+  group.position.set(-1.98, 0.03, 0.28);
 
-  const rail = bar(1.38, 0.16, 0.16, materials.steel);
-  rail.position.x = -0.34;
-  const railInset = bar(1.08, 0.035, 0.18, materials.amber);
-  railInset.position.set(-0.17, 0, 0.13);
-  const body = roundedPlate(0.84, 0.74, 0.38, 0.1, materials.gunmetal);
-  body.position.x = -0.64;
-  const jawTop = roundedPlate(0.46, 0.22, 0.32, 0.06, materials.graphite);
-  jawTop.position.set(0.35, 0.23, 0.03);
-  const jawBottom = jawTop.clone();
-  jawBottom.position.y = -0.23;
-  const contact = roundedPlate(0.18, 0.58, 0.27, 0.04, materials.warmEdge);
-  contact.position.x = 0.63;
-
-  group.add(rail, railInset, body, jawTop, jawBottom, contact);
-  addScrews(group, [[-0.9, 0.22], [-0.9, -0.22], [-0.4, 0.22], [-0.4, -0.22]], materials.blackMetal, 0.24);
+  group.add(
+    meshFromUnit(shared.box, materials.machined, [1.02, 0.13, 0.16], [-0.28, 0, 0]),
+    meshFromUnit(shared.plate, materials.gunmetal, [0.65, 0.62, 0.33], [-0.62, 0, 0.05]),
+    meshFromUnit(shared.plate, materials.graphite, [0.28, 0.46, 0.28], [0.22, 0, 0.02])
+  );
+  if (quality !== 'low') {
+    group.add(meshFromUnit(shared.box, materials.amber, [0.58, 0.025, 0.025], [-0.2, 0, 0.21]));
+  }
+  if (quality === 'high') {
+    addScrews(group, shared.screw, materials.anodized, [[-0.82, 0.19], [-0.82, -0.19], [-0.43, 0.19], [-0.43, -0.19]], 0.23);
+  }
+  if (quality === 'high') group.children.forEach((mesh) => { mesh.castShadow = true; });
   return group;
 }
 
-function createTopRail(materials) {
+function createTopRail(materials, shared, quality) {
+  if (quality === 'low') return null;
   const group = new THREE.Group();
   group.name = 'top-rail';
-  group.position.set(0.08, 2.25, 0.05);
-
-  const track = bar(0.14, 1.28, 0.18, materials.steel);
-  track.position.y = 0.52;
-  const carriage = roundedPlate(0.78, 0.92, 0.42, 0.09, materials.gunmetal);
-  carriage.position.y = 0.34;
-  const centerPlate = roundedPlate(0.46, 0.64, 0.48, 0.06, materials.graphite);
-  centerPlate.position.set(0, 0.34, 0.1);
-  const collar = roundedPlate(0.48, 0.28, 0.35, 0.05, materials.blackMetal);
-  collar.position.y = -0.28;
-  const pin = bar(0.16, 0.42, 0.26, materials.warmEdge);
-  pin.position.y = -0.52;
-  const indicator = roundedPlate(0.07, 0.18, 0.06, 0.02, materials.amber);
-  indicator.position.set(0, 0.48, 0.34);
-
-  group.add(track, carriage, centerPlate, collar, pin, indicator);
-  addScrews(group, [[-0.27, 0.62], [0.27, 0.62], [-0.27, 0.08], [0.27, 0.08]], materials.blackMetal, 0.32);
+  group.position.set(0.12, 2.02, 0.3);
+  group.add(
+    meshFromUnit(shared.box, materials.machined, [0.12, 0.92, 0.16], [0, 0.34, 0]),
+    meshFromUnit(shared.plate, materials.gunmetal, [0.66, 0.72, 0.36], [0, 0.19, 0.05]),
+    meshFromUnit(shared.plate, materials.graphite, [0.36, 0.48, 0.42], [0, 0.16, 0.11]),
+    meshFromUnit(shared.box, materials.amber, [0.055, 0.13, 0.035], [0, 0.25, 0.34])
+  );
+  if (quality === 'high') addScrews(group, shared.screw, materials.anodized, [[-0.22, 0.4], [0.22, 0.4], [-0.22, -0.02], [0.22, -0.02]], 0.3);
+  if (quality === 'high') group.children.slice(0, 3).forEach((mesh) => { mesh.castShadow = true; });
   return group;
 }
 
-function createRightModule(materials) {
+function createRightModule(materials, shared, quality) {
+  if (quality === 'low') return null;
   const group = new THREE.Group();
   group.name = 'right-module';
-  group.position.set(2.28, 0.03, 0.16);
-
-  const connector = bar(0.72, 0.2, 0.24, materials.steel);
-  connector.position.x = -0.44;
-  const hingeTop = roundedPlate(0.32, 0.27, 0.38, 0.05, materials.gunmetal);
-  hingeTop.position.set(-0.55, 0.35, 0.02);
-  const hingeBottom = hingeTop.clone();
-  hingeBottom.position.y = -0.35;
-  const rearPlate = roundedPlate(1.28, 1.44, 0.42, 0.12, materials.blackMetal);
-  rearPlate.position.x = 0.36;
-  const shell = roundedPlate(1.08, 1.23, 0.48, 0.1, materials.gunmetal);
-  shell.position.set(0.31, 0, 0.12);
-  const glass = roundedPlate(0.79, 0.68, 0.055, 0.055, materials.smokedGlass);
-  glass.position.set(0.31, 0.03, 0.39);
-  const cyanLine = roundedPlate(0.58, 0.025, 0.025, 0.01, materials.cyan);
-  cyanLine.position.set(0.31, 0.22, 0.45);
-  const amberLock = new THREE.Mesh(new THREE.SphereGeometry(0.055, 16, 12), materials.amber);
-  amberLock.position.set(0.31, -0.23, 0.46);
-
-  group.add(connector, hingeTop, hingeBottom, rearPlate, shell, glass, cyanLine, amberLock);
-  addScrews(group, [[-0.05, 0.52], [0.67, 0.52], [-0.05, -0.52], [0.67, -0.52]], materials.blackMetal, 0.42);
-  group.userData.glass = glass;
+  group.position.set(2.16, 0.02, 0.38);
+  group.add(
+    meshFromUnit(shared.box, materials.machined, [0.56, 0.16, 0.2], [-0.43, 0, 0]),
+    meshFromUnit(shared.plate, materials.anodized, [1.08, 1.18, 0.35], [0.26, 0, 0.02]),
+    meshFromUnit(shared.plate, materials.gunmetal, [0.91, 0.98, 0.4], [0.21, 0, 0.1]),
+    meshFromUnit(shared.plate, materials.glass, [0.64, 0.5, 0.04], [0.21, 0.01, 0.34]),
+    meshFromUnit(shared.box, materials.cyan, [0.47, 0.018, 0.02], [0.21, 0.16, 0.39])
+  );
+  const lock = new THREE.Mesh(shared.glowDot, materials.amber);
+  lock.position.set(0.21, -0.16, 0.4);
+  group.add(lock);
+  if (quality === 'high') addScrews(group, shared.screw, materials.anodized, [[-0.07, 0.41], [0.55, 0.41], [-0.07, -0.41], [0.55, -0.41]], 0.34);
+  if (quality === 'high') group.children.slice(0, 3).forEach((mesh) => { mesh.castShadow = true; });
   return group;
 }
 
-function createBottomLock(materials) {
+function createBottomLock(materials, shared, quality) {
   const group = new THREE.Group();
   group.name = 'bottom-lock';
-  group.position.set(0.08, -2.23, 0.1);
-
-  const track = bar(0.15, 1.04, 0.17, materials.steel);
-  track.position.y = -0.43;
-  const collar = roundedPlate(0.54, 0.34, 0.36, 0.06, materials.blackMetal);
-  collar.position.y = 0.37;
-  const body = roundedPlate(0.75, 0.92, 0.43, 0.09, materials.gunmetal);
-  body.position.y = -0.22;
-  const face = roundedPlate(0.45, 0.62, 0.1, 0.05, materials.graphite);
-  face.position.set(0, -0.22, 0.27);
-  const lockLine = roundedPlate(0.08, 0.24, 0.035, 0.015, materials.amber);
-  lockLine.position.set(0, -0.2, 0.34);
-
-  group.add(track, collar, body, face, lockLine);
-  addScrews(group, [[-0.24, 0.06], [0.24, 0.06], [-0.24, -0.5], [0.24, -0.5]], materials.blackMetal, 0.34);
+  group.position.set(0.1, -2.0, 0.34);
+  group.add(
+    meshFromUnit(shared.box, materials.machined, [0.13, 0.72, 0.15], [0, -0.25, 0]),
+    meshFromUnit(shared.plate, materials.gunmetal, [0.62, 0.69, 0.36], [0, -0.1, 0.05]),
+    meshFromUnit(shared.plate, materials.graphite, [0.36, 0.43, 0.09], [0, -0.1, 0.28])
+  );
+  if (quality !== 'low') {
+    group.add(meshFromUnit(shared.box, materials.amber, [0.055, 0.17, 0.025], [0, -0.1, 0.35]));
+  }
+  if (quality === 'high') {
+    addScrews(group, shared.screw, materials.anodized, [[-0.2, 0.1], [0.2, 0.1], [-0.2, -0.31], [0.2, -0.31]], 0.31);
+  }
+  if (quality === 'high') group.children.slice(0, 2).forEach((mesh) => { mesh.castShadow = true; });
   return group;
 }
 
-export function createMechanicalAssembly(materials, { mobile = false } = {}) {
+export function createMechanicalAssembly(materials, portraitTexture, { quality, config }) {
   const world = new THREE.Group();
   world.name = 'profile-assembly-world';
-  world.position.x = mobile ? 0 : 0.08;
+  const shared = makeSharedGeometry(config.bevelSegments);
 
-  const { core, portraitMaterial, glassMaterial } = createCore(materials);
-  const { segments, idleArc } = createSegmentStructure(materials, mobile);
-  const leftClamp = createLeftClamp(materials);
-  const topRail = createTopRail(materials);
-  const rightModule = createRightModule(materials);
-  const bottomLock = createBottomLock(materials);
+  const rear = createRearStructure(materials, shared, quality, config.circleSegments);
+  const coreData = createCore(materials, config, portraitTexture);
+  const outerData = createOuterStructure(materials, config, quality);
+  const frontData = createFront(materials, config);
+  const mechanical = new THREE.Group();
+  mechanical.name = 'mechanical-modules';
 
-  if (mobile) {
-    rightModule.visible = false;
-    topRail.scale.setScalar(0.88);
-    topRail.position.y = 2.06;
-    bottomLock.scale.setScalar(0.9);
-    bottomLock.position.y = -2.02;
-  }
+  const leftClamp = createLeftClamp(materials, shared, quality);
+  const topRail = createTopRail(materials, shared, quality);
+  const rightModule = createRightModule(materials, shared, quality);
+  const bottomLock = createBottomLock(materials, shared, quality);
+  [leftClamp, topRail, rightModule, bottomLock].filter(Boolean).forEach((piece) => mechanical.add(piece));
 
-  world.add(segments, core, leftClamp, topRail, rightModule, bottomLock);
+  const layers = {
+    rear,
+    core: coreData.group,
+    outer: outerData.group,
+    front: new THREE.Group()
+  };
+  layers.front.name = 'front-layer';
+  layers.front.add(frontData.group, mechanical);
+  world.add(layers.rear, layers.outer, layers.core, layers.front);
+  world.position.x = quality === 'low' ? 0 : 0.04;
 
   return {
     world,
-    pieces: { core, segments, leftClamp, topRail, rightModule, bottomLock },
-    portraitMaterial,
-    glassMaterial,
-    idleArc,
+    layers,
+    pieces: {
+      core: coreData.group,
+      innerRings: coreData.innerRings,
+      outerArcs: outerData.outerArcs,
+      leftClamp,
+      topRail,
+      rightModule,
+      bottomLock,
+      shutters: frontData.shutters
+    },
+    portraitMaterial: coreData.portraitMaterial,
+    glassMaterial: frontData.glassMaterial,
     emissiveMaterials: [materials.cyan, materials.amber],
-    hoverMesh: rightModule.userData.glass
+    sharedGeometries: Object.values(shared)
   };
 }
 
-export function disposeAssembly(root, extraTextures = []) {
-  const geometries = new Set();
+export function disposeAssembly(root, extraTextures = [], extraGeometries = []) {
+  const geometries = new Set(extraGeometries);
   const materials = new Set();
   const textures = new Set(extraTextures);
-
   root.traverse((object) => {
     if (object.geometry) geometries.add(object.geometry);
     const objectMaterials = Array.isArray(object.material) ? object.material : [object.material];
@@ -279,7 +315,6 @@ export function disposeAssembly(root, extraTextures = []) {
       });
     });
   });
-
   geometries.forEach((geometry) => geometry.dispose());
   materials.forEach((material) => material.dispose());
   textures.forEach((texture) => texture.dispose());
