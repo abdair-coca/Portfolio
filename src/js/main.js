@@ -8,6 +8,7 @@ import { initSmoothScroll } from './features/smooth-scroll.js';
 import { initCustomCursor } from './features/cursor.js';
 import { initHackerScramble } from './features/scramble.js';
 import { initSpotifyWidget, initHeartRateWidget, initLichessStats, initSteamWidget } from './features/widgets.js';
+import { initProfileAssembly } from './components/profile-assembly.js';
 
 import { initSocialLedger, initNotificationForm } from './features/social.js';
 import { initClipboardCopy } from './features/clipboard.js';
@@ -48,6 +49,7 @@ class ApplicationBootstrap {
       setTimeout(() => {
         initBackgroundFade();
         initTextReveal();
+        initProfileAssembly();
         initGlobalTitleAnimations();
       }, offset + 150);
 

@@ -1,3 +1,7 @@
+---
+import ProfileAssemblyModule from './ProfileAssemblyModule.astro';
+---
+
 <section class="hero hero-systems" id="hero">
   <nav class="hero-nav" aria-label="Hero navigation">
     <a class="hero-brand" href="/" aria-label="Home">
@@ -61,45 +65,7 @@
     </div>
 
     <div class="hero-profile">
-      <div class="hero-assembly" data-tilt aria-label="Systems assembly interface" role="img">
-        <div class="assembly-grid" aria-hidden="true"></div>
-        <div class="assembly-crosshair assembly-crosshair--horizontal" aria-hidden="true"></div>
-        <div class="assembly-crosshair assembly-crosshair--vertical" aria-hidden="true"></div>
-
-        <div class="assembly-orbit assembly-orbit--outer" aria-hidden="true">
-          <span class="assembly-segment assembly-segment--cyan"></span>
-          <span class="assembly-segment assembly-segment--amber"></span>
-        </div>
-        <div class="assembly-orbit assembly-orbit--middle" aria-hidden="true">
-          <span class="assembly-segment assembly-segment--amber"></span>
-          <span class="assembly-segment assembly-segment--cyan"></span>
-        </div>
-        <div class="assembly-orbit assembly-orbit--inner" aria-hidden="true"></div>
-
-        <div class="assembly-core">
-          <div class="assembly-core-ring" aria-hidden="true"></div>
-          <img src="/assets/images/profile.webp" alt="" class="assembly-silhouette" />
-          <div class="assembly-core-label">
-            <span class="assembly-core-mark" aria-hidden="true">▽</span>
-            <span class="assembly-mode">Builder mode</span>
-            <span class="assembly-status">Systems assembling</span>
-          </div>
-        </div>
-
-        <div class="assembly-label assembly-label--assembly">
-          <span>Assembly</span><strong>61%</strong>
-        </div>
-        <div class="assembly-label assembly-label--alignment">
-          <span>Alignment</span><strong>83%</strong>
-        </div>
-        <div class="assembly-label assembly-label--check">
-          <span>System check</span><strong>92%</strong>
-        </div>
-        <div class="assembly-label assembly-label--signal">
-          <span class="assembly-label-dot" aria-hidden="true"></span>
-          <span>Core online</span>
-        </div>
-      </div>
+      <ProfileAssemblyModule />
     </div>
   </div>
 </section>

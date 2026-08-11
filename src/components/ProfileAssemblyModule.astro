@@ -1,0 +1,105 @@
+<div
+  class="profile-assembly"
+  data-profile-assembly
+  data-state="idle"
+  role="img"
+  aria-label="Profile assembly module"
+>
+  <div class="profile-assembly__stage">
+    <div class="profile-assembly__ambient" aria-hidden="true"></div>
+
+    <svg
+      class="profile-assembly__geometry"
+      viewBox="0 0 600 600"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <g class="profile-assembly__guides" data-assembly-guides>
+        <path data-assembly-guide-path d="M74 300H202" />
+        <path data-assembly-guide-path d="M398 300H548" />
+        <path data-assembly-guide-path d="M310 58V180" />
+        <path data-assembly-guide-path d="M310 420V550" />
+        <path data-assembly-guide-path d="M113 190L184 231" />
+        <path data-assembly-guide-path d="M420 420L500 468" />
+        <path data-assembly-guide-path d="M84 272V328M70 286H98M70 314H98" />
+        <path data-assembly-guide-path d="M524 272V328M510 286H538M510 314H538" />
+        <circle cx="310" cy="300" r="207" />
+      </g>
+
+      <g class="profile-assembly__arcs" data-assembly-piece="arcs">
+        <path class="profile-assembly__arc profile-assembly__arc--outer" d="M122 394A218 218 0 0 1 178 142" />
+        <path class="profile-assembly__arc profile-assembly__arc--outer" d="M338 84A218 218 0 0 1 518 235" />
+        <path class="profile-assembly__arc profile-assembly__arc--outer" d="M502 386A218 218 0 0 1 382 505" />
+        <path class="profile-assembly__arc profile-assembly__arc--inner" d="M181 336A154 154 0 0 1 247 166" />
+        <path class="profile-assembly__arc profile-assembly__arc--inner" d="M347 159A154 154 0 0 1 454 285" />
+        <path class="profile-assembly__arc profile-assembly__arc--accent" d="M426 385A154 154 0 0 1 327 454" />
+        <path class="profile-assembly__arc profile-assembly__arc--accent-warm" d="M143 424A218 218 0 0 1 109 346" />
+      </g>
+
+      <g class="profile-assembly__ticks">
+        <path d="M152 159l13 13M446 144l-12 15M481 421l-15-10M183 472l11-16" />
+        <path d="M310 77v18M310 505v18M91 300h18M511 300h18" />
+        <circle cx="178" cy="142" r="3" />
+        <circle cx="518" cy="235" r="3" />
+        <circle cx="382" cy="505" r="3" />
+      </g>
+    </svg>
+
+    <div class="profile-assembly__top-rail" data-assembly-piece="top-rail" aria-hidden="true">
+      <span class="profile-assembly__rail-track"></span>
+      <span class="profile-assembly__rail-carriage">
+        <i></i><i></i><i></i>
+      </span>
+      <span class="profile-assembly__rail-head"></span>
+    </div>
+
+    <div class="profile-assembly__left-clamp" data-assembly-piece="left-clamp" aria-hidden="true">
+      <span class="profile-assembly__clamp-rail"></span>
+      <span class="profile-assembly__clamp-body"><i></i><i></i></span>
+      <span class="profile-assembly__clamp-jaw"></span>
+    </div>
+
+    <div class="profile-assembly__right-module" data-assembly-piece="right-module" aria-hidden="true">
+      <span class="profile-assembly__right-spine"></span>
+      <span class="profile-assembly__right-plate profile-assembly__right-plate--primary">
+        <i></i><i></i><i></i>
+      </span>
+      <span class="profile-assembly__right-plate profile-assembly__right-plate--secondary"></span>
+      <span class="profile-assembly__right-contact"></span>
+      <span class="profile-assembly__right-copy">
+        <small>Core interface</small>
+        <strong><i></i> Locked</strong>
+      </span>
+    </div>
+
+    <div class="profile-assembly__bottom-lock" data-assembly-piece="bottom-lock" aria-hidden="true">
+      <span class="profile-assembly__lock-track"></span>
+      <span class="profile-assembly__lock-body"><i></i><i></i></span>
+      <span class="profile-assembly__lock-pin"></span>
+    </div>
+
+    <div class="profile-assembly__core" data-assembly-piece="core">
+      <span class="profile-assembly__core-bracket profile-assembly__core-bracket--top" aria-hidden="true"></span>
+      <span class="profile-assembly__core-bracket profile-assembly__core-bracket--left" aria-hidden="true"></span>
+      <span class="profile-assembly__core-bracket profile-assembly__core-bracket--right" aria-hidden="true"></span>
+
+      <div class="profile-assembly__portrait-frame">
+        <img
+          class="profile-assembly__portrait"
+          data-assembly-portrait
+          src="/assets/images/profile.png"
+          alt=""
+          width="1200"
+          height="1200"
+          loading="eager"
+          decoding="async"
+        />
+        <span class="profile-assembly__portrait-shade" aria-hidden="true"></span>
+      </div>
+
+      <span class="profile-assembly__core-index" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+    </div>
+
+    <div class="profile-assembly__lock-flash" data-assembly-lock-flash aria-hidden="true"></div>
+  </div>
+</div>
