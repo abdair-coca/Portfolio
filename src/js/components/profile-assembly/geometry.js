@@ -78,7 +78,7 @@ function createRearStructure(materials, shared, quality, segments) {
   return group;
 }
 
-function createCore(materials, config, portraitTexture) {
+function createCore(materials, config, portraitTexture, externalPart = null) {
   const group = new THREE.Group();
   group.name = 'portrait-core';
 
@@ -107,10 +107,18 @@ function createCore(materials, config, portraitTexture) {
   const cyanArc = partialTorus(1.42, 0.021, Math.PI * 0.38, Math.PI * 0.06, 0.22, materials.cyan, Math.max(18, config.torusSegments / 2), 6);
   group.add(cyanArc);
 
-  return { group, portraitMaterial, innerRings, cyanArc };
+  if (externalPart?.root) {
+    innerRings.forEach((ring) => { ring.visible = false; });
+    cyanArc.visible = false;
+    externalPart.root.position.z = -0.18;
+    externalPart.attached = true;
+    group.add(externalPart.root);
+  }
+
+  return { group, portraitMaterial, innerRings, cyanArc, externalRoot: externalPart?.root ?? null };
 }
 
-function createOuterStructure(materials, config, quality) {
+function createOuterStructure(materials, config, quality, externalPart = null) {
   const group = new THREE.Group();
   group.name = 'outer-segments';
   group.position.z = -0.16;
@@ -141,6 +149,20 @@ function createOuterStructure(materials, config, quality) {
     group.add(piece);
     return piece;
   });
+
+  if (externalPart?.root) {
+    outerArcs.forEach((arc) => { arc.visible = false; });
+    const importedArcs = outerArcs.map((arc, index) => {
+      const imported = index === 0 ? externalPart.root : externalPart.root.clone(true);
+        imported.name = `glb-outer-arc-${index + 1}`;
+        imported.position.copy(arc.position);
+        imported.rotation.copy(arc.rotation);
+        externalPart.attached = true;
+        group.add(imported);
+      return imported;
+    });
+    return { group, outerArcs: importedArcs, externalRoot: externalPart.root };
+  }
 
   if (quality !== 'low') {
     const amberArc = partialTorus(1.97, 0.021, Math.PI * 0.2, Math.PI * 1.18, 0.23, materials.amber, 20, 6);
@@ -177,7 +199,7 @@ function createFront(materials, config) {
   return { group, shutters, glassMaterial: materials.glass };
 }
 
-function createLeftClamp(materials, shared, quality) {
+function createLeftClamp(materials, shared, quality, externalPart = null) {
   const group = new THREE.Group();
   group.name = 'left-clamp';
   group.position.set(-1.98, 0.03, 0.28);
@@ -194,6 +216,11 @@ function createLeftClamp(materials, shared, quality) {
     addScrews(group, shared.screw, materials.anodized, [[-0.82, 0.19], [-0.82, -0.19], [-0.43, 0.19], [-0.43, -0.19]], 0.23);
   }
   if (quality === 'high') group.children.forEach((mesh) => { mesh.castShadow = true; });
+  if (externalPart?.root) {
+    group.children.forEach((child) => { child.visible = false; });
+    externalPart.attached = true;
+    group.add(externalPart.root);
+  }
   return group;
 }
 
@@ -252,19 +279,19 @@ function createBottomLock(materials, shared, quality) {
   return group;
 }
 
-export function createMechanicalAssembly(materials, portraitTexture, { quality, config }) {
+export function createMechanicalAssembly(materials, portraitTexture, { quality, config, externalParts = {} }) {
   const world = new THREE.Group();
   world.name = 'profile-assembly-world';
   const shared = makeSharedGeometry(config.bevelSegments);
 
   const rear = createRearStructure(materials, shared, quality, config.circleSegments);
-  const coreData = createCore(materials, config, portraitTexture);
-  const outerData = createOuterStructure(materials, config, quality);
+  const coreData = createCore(materials, config, portraitTexture, externalParts.core);
+  const outerData = createOuterStructure(materials, config, quality, externalParts.outerRingSegment);
   const frontData = createFront(materials, config);
   const mechanical = new THREE.Group();
   mechanical.name = 'mechanical-modules';
 
-  const leftClamp = createLeftClamp(materials, shared, quality);
+  const leftClamp = createLeftClamp(materials, shared, quality, externalParts.leftClamp);
   const topRail = createTopRail(materials, shared, quality);
   const rightModule = createRightModule(materials, shared, quality);
   const bottomLock = createBottomLock(materials, shared, quality);

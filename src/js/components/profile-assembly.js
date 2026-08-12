@@ -18,6 +18,12 @@ function waitForPortrait(image) {
   });
 }
 
+function getAssemblyAssetMode() {
+  if (!['localhost', '127.0.0.1'].includes(window.location.hostname)) return 'auto';
+  const requested = new URLSearchParams(window.location.search).get('assemblyAssets');
+  return ['auto', 'glb', 'procedural'].includes(requested) ? requested : 'auto';
+}
+
 /**
  * Loads and creates the isolated portrait mechanism once per Astro page mount.
  * Resolves with a complete cleanup function.
@@ -50,7 +56,13 @@ export function initProfileAssembly(root = document.querySelector('[data-profile
       root.dataset.quality = quality;
       const { createProfileAssemblyScene } = await import('./profile-assembly/scene.js');
       if (cleaned || !root.isConnected) return cleanup;
-      experience = createProfileAssemblyScene(root, portrait, quality, startedAt);
+      experience = await createProfileAssemblyScene(
+        root,
+        portrait,
+        quality,
+        startedAt,
+        { assetMode: getAssemblyAssetMode() }
+      );
       experience.start();
     } catch (error) {
       if (!cleaned) {

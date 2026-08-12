@@ -4,6 +4,7 @@ import { PROFILE_ASSEMBLY_CONFIG as CONFIG } from './config.js';
 import { createAssemblyMaterials } from './materials.js';
 import { createMechanicalAssembly, disposeAssembly } from './geometry.js';
 import { createAssemblyTimeline } from './animation.js';
+import { createAssemblyPartRegistry } from './parts.js';
 
 function createLighting(scene, config) {
   const hemisphere = new THREE.HemisphereLight(0xc8d4d0, 0x24201a, config.environment ? 0.7 : 1.16);
@@ -36,7 +37,7 @@ function createPortraitTexture(image, renderer, quality) {
   return texture;
 }
 
-export function createProfileAssemblyScene(root, portraitImage, quality, startedAt = performance.now()) {
+export async function createProfileAssemblyScene(root, portraitImage, quality, startedAt = performance.now(), { assetMode = 'auto' } = {}) {
   const canvas = root.querySelector('[data-assembly-canvas]');
   const stage = root.querySelector('[data-assembly-stage]');
   const phase = root.querySelector('[data-assembly-phase]');
@@ -68,7 +69,23 @@ export function createProfileAssemblyScene(root, portraitImage, quality, started
   const camera = new THREE.PerspectiveCamera(CONFIG.camera.fov, 1, CONFIG.camera.near, CONFIG.camera.far);
   const portraitTexture = createPortraitTexture(portraitImage, renderer, quality);
   const { materials, textures } = createAssemblyMaterials(CONFIG.colors, quality);
-  const assembly = createMechanicalAssembly(materials, portraitTexture, { quality, config });
+  const partRegistry = createAssemblyPartRegistry({ quality, materials, shadows: config.shadows });
+  let loadedParts = [];
+  if (assetMode !== 'procedural') {
+    const loadPromise = partRegistry.loadAll();
+    loadedParts = assetMode === 'glb'
+      ? await loadPromise
+      : await Promise.race([
+          loadPromise,
+          new Promise((resolve) => window.setTimeout(() => resolve([]), 2800))
+        ]);
+  }
+  const externalParts = Object.fromEntries(
+    loadedParts
+      .filter((record) => record.state === 'ready' && record.root)
+      .map((record) => [record.id, record])
+  );
+  const assembly = createMechanicalAssembly(materials, portraitTexture, { quality, config, externalParts });
   scene.add(assembly.world);
   const lights = createLighting(scene, config);
   const finalBounds = new THREE.Box3().setFromObject(assembly.world);
@@ -99,6 +116,8 @@ export function createProfileAssemblyScene(root, portraitImage, quality, started
   const localDevelopment = ['localhost', '127.0.0.1'].includes(window.location.hostname);
   const metrics = (import.meta.env.DEV || localDevelopment) ? {
     quality,
+    assetMode,
+    loadedParts: Object.keys(externalParts),
     dpr: 1,
     initMs: 0,
     firstRenderMs: 0,
@@ -322,6 +341,7 @@ export function createProfileAssemblyScene(root, portraitImage, quality, started
     environment?.dispose();
     environmentSource?.dispose();
     pmrem?.dispose();
+    partRegistry.dispose();
     disposeAssembly(assembly.world, [...textures, portraitTexture], assembly.sharedGeometries);
     renderer.renderLists.dispose();
     renderer.dispose();
