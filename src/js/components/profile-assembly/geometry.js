@@ -152,16 +152,16 @@ function createOuterStructure(materials, config, quality, externalPart = null) {
 
   if (externalPart?.root) {
     outerArcs.forEach((arc) => { arc.visible = false; });
-    const importedArcs = outerArcs.map((arc, index) => {
-      const imported = index === 0 ? externalPart.root : externalPart.root.clone(true);
-        imported.name = `glb-outer-arc-${index + 1}`;
-        imported.position.copy(arc.position);
-        imported.rotation.copy(arc.rotation);
-        externalPart.attached = true;
-        group.add(imported);
-      return imported;
-    });
-    return { group, outerArcs: importedArcs, externalRoot: externalPart.root };
+    // One imported GLB represents one mechanical segment. Do not clone it
+    // across every procedural slot: that creates stacked full rings and
+    // destroys the intended depth order of the assembly.
+    const imported = externalPart.root;
+    imported.name = 'glb-outer-ring-segment';
+    imported.position.copy(outerArcs[0].position);
+    imported.rotation.copy(outerArcs[0].rotation);
+    externalPart.attached = true;
+    group.add(imported);
+    return { group, outerArcs: [imported], externalRoot: imported };
   }
 
   if (quality !== 'low') {

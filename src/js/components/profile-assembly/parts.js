@@ -5,20 +5,23 @@ export const ASSEMBLY_PART_DEFINITIONS = Object.freeze([
   {
     id: 'core',
     model: '/assets/profile-assembly/portrait-core.glb',
-    targetSize: 2.58,
+    targetSize: 5.0,
     material: 'gunmetal'
   },
   {
     id: 'outerRingSegment',
     model: '/assets/profile-assembly/outer-ring-segment.glb',
-    targetSize: 2.02,
-    material: 'graphite'
+    targetSize: 5.0,
+    material: 'gunmetal'
   },
   {
     id: 'leftClamp',
     model: '/assets/profile-assembly/left-clamp.glb',
-    targetSize: 1.48,
-    material: 'gunmetal'
+    targetSize: 1.9,
+    material: 'gunmetal',
+    // Fusion's clamp is authored upside down relative to the web assembly
+    // coordinate system. Flip it vertically while preserving its inward rail.
+    modelRotation: [Math.PI, 0, 0]
   }
 ]);
 
@@ -62,6 +65,7 @@ export function prepareAssemblyPart(root, definition, material, shadows) {
   const wrapper = new THREE.Group();
   wrapper.name = `assembly-part-${definition.id}`;
   wrapper.scale.setScalar(scale);
+  if (definition.modelRotation) wrapper.rotation.fromArray(definition.modelRotation);
   root.position.sub(center);
   wrapper.add(root);
   wrapper.userData.assemblyPart = definition.id;
